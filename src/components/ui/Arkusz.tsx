@@ -128,12 +128,14 @@ export function Arkusz({
     }
   }, [widoczny, anim, nazwa]);
 
-  // Android (aplikacja rysowana pod paskami systemu): klawiatura nie zmniejsza okna, więc arkusz sam podnosi się
-  // nad klawiaturę i przewija tak, żeby pole, w którym się pisze, było widać (np. „Instrukcje dla instruktora”).
+  // Klawiatura nie zmniejsza okna (Android: aplikacja rysowana pod paskami systemu; iPhone: arkusz na cały ekran),
+  // więc arkusz sam podnosi się nad klawiaturę i przewija tak, żeby pole, w którym się pisze, było widać
+  // (np. „Uwagi”, „Instrukcje dla instruktora”). Poprawka 02.12: na iPhonie klawiatura zasłaniała pole Uwagi.
   const [klawiatura, setKlawiatura] = useState(0);
   useEffect(() => {
-    if (Platform.OS !== 'android' || !pokaz) return;
-    const pokazana = Keyboard.addListener('keyboardDidShow', (e) => {
+    if (Platform.OS === 'web' || !pokaz) return;
+    const ios = Platform.OS === 'ios';
+    const pokazana = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
       setKlawiatura(e.endCoordinates.height);
       setTimeout(() => {
         const pole = TextInput.State.currentlyFocusedInput();
@@ -145,9 +147,9 @@ export function Arkusz({
         poczatek.measureInWindow((_x, gora) => {
           pole.measureInWindow((_px, poleY) => sv.scrollTo({ y: Math.max(0, poleY - gora - 90), animated: true }));
         });
-      }, 80);
+      }, ios ? 350 : 80);
     });
-    const schowana = Keyboard.addListener('keyboardDidHide', () => setKlawiatura(0));
+    const schowana = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKlawiatura(0));
     return () => {
       pokazana.remove();
       schowana.remove();
@@ -159,7 +161,7 @@ export function Arkusz({
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={() => (!nakladka && wstecz.current ? wstecz.current() : onZamknij())} statusBarTranslucent navigationBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+      <KeyboardAvoidingView behavior={undefined} style={styles.flex}>
         {pelnyEkran ? null : (
           <Animated.View style={[StyleSheet.absoluteFill, styles.tlo, { opacity: anim }]}>
             <Pressable style={styles.flex} onPress={onZamknij} accessibilityLabel="Zamknij" />
